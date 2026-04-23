@@ -14,6 +14,30 @@ import { signToken } from '../utils/jwt.js';
 export async function register(req, res, next) {
   try {
     // Your code here
+    const {name,email,password} = req.body;
+    
+    if(!name || !email||!password){
+      return res.status(400).json({error:{message:"Invalid data"}})
+    }
+
+    const user = await User.findOne({email});
+
+    
+    if(user) return res.status(409).json({error:{message:"Email already exists"}});
+
+    // const hashPass = await bcrypt.hash(password,10)
+    const newUser = await User.create({
+      name:name,
+      email,
+      password,
+      
+    });
+
+    const userToReturn = await User.findById(newUser._id);
+
+
+    res.status(201).json({user:userToReturn})
+
   } catch (error) {
     next(error);
   }
@@ -33,6 +57,31 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     // Your code here
+    const {email,password} = req.body;
+
+    const user = await User.findOne({email}).select("+password");
+
+    if(!user){
+      return res
+        .status(401)
+        .json({ error: { message: "Invalid credentials" } });
+    }
+
+    const comaparePass = await bcrypt.compare(password,user.password);
+
+    if(!comaparePass){
+      return res
+        .status(401)
+        .json({ error: { message: "Invalid credentials" } });
+    }
+
+    const token = signToken({userId:user._id,email:user.email,role:user.role})
+                            
+
+    const userObj = user.toObject();
+    delete userObj.password;
+
+    res.status(200).json({token,user:userObj})
   } catch (error) {
     next(error);
   }
@@ -47,6 +96,7 @@ export async function login(req, res, next) {
 export async function me(req, res, next) {
   try {
     // Your code here
+    res.status(200).json({user:req.user})
   } catch (error) {
     next(error);
   }

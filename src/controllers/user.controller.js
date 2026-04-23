@@ -9,6 +9,10 @@ import { User } from '../models/user.model.js';
 export async function listUsers(req, res, next) {
   try {
     // Your code here
+    const allUsers = await User.find({});
+
+    res.status(200).json({users:allUsers})
+
   } catch (error) {
     next(error);
   }
@@ -25,6 +29,13 @@ export async function listUsers(req, res, next) {
 export async function getUser(req, res, next) {
   try {
     // Your code here
+    const id = req.params.id;
+
+    const user = await User.findById(id).select("-password")
+
+    if(!user) return res.status(404).json({ error: { message: "User not found" } });
+    
+    res.status(200).json({user})
   } catch (error) {
     next(error);
   }
@@ -41,6 +52,14 @@ export async function getUser(req, res, next) {
 export async function deleteUser(req, res, next) {
   try {
     // Your code here
+    const id = req.params.id;
+    const user = await User.findByIdAndDelete(id);
+    
+    if(!user){
+      return res.status(404).json({error:{message:"User not found"}})
+    }
+    // await User.deleteById(id)
+    res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
     next(error);
   }
